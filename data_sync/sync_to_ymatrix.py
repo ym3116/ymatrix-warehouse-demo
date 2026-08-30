@@ -58,6 +58,11 @@ def check_target(settings: Settings) -> tuple[str, str, str, bool]:
 def run_doctor(settings: Settings) -> None:
     print(f"[OK] Configuration loaded for {settings.target_label}")
     print(f"[OK] Target ODS schema: {settings.schema}")
+    print(
+        "[OK] Target warehouse schemas: "
+        f"DWD={settings.dwd_schema}, DWS={settings.dws_schema}, "
+        f"ADS={settings.ads_schema}"
+    )
 
     if settings.sqlite_db_path.is_file():
         with connect_source(settings) as source:

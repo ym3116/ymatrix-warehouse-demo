@@ -126,6 +126,9 @@ class Settings:
     sslmode: str
     connect_timeout: int
     schema: str
+    dwd_schema: str
+    dws_schema: str
+    ads_schema: str
 
     @classmethod
     def load(cls) -> "Settings":
@@ -163,12 +166,20 @@ class Settings:
         if connect_timeout <= 0:
             raise DemoError("YMATRIX_CONNECT_TIMEOUT must be positive.")
 
-        schema = os.getenv("YMATRIX_SCHEMA", "ods").strip()
-        if not IDENTIFIER_PATTERN.fullmatch(schema):
-            raise DemoError(
-                "YMATRIX_SCHEMA must start with a letter or underscore and contain "
-                "only letters, numbers, and underscores."
-            )
+        schema_variables = {
+            "YMATRIX_SCHEMA": os.getenv("YMATRIX_SCHEMA", "ods").strip(),
+            "YMATRIX_DWD_SCHEMA": os.getenv("YMATRIX_DWD_SCHEMA", "dwd").strip(),
+            "YMATRIX_DWS_SCHEMA": os.getenv("YMATRIX_DWS_SCHEMA", "dws").strip(),
+            "YMATRIX_ADS_SCHEMA": os.getenv("YMATRIX_ADS_SCHEMA", "ads").strip(),
+        }
+        for variable, schema_name in schema_variables.items():
+            if not IDENTIFIER_PATTERN.fullmatch(schema_name):
+                raise DemoError(
+                    f"{variable} must start with a letter or underscore and contain "
+                    "only letters, numbers, and underscores."
+                )
+        if len(set(schema_variables.values())) != len(schema_variables):
+            raise DemoError("ODS, DWD, DWS, and ADS schema names must be distinct.")
 
         source_path = Path(os.environ["SQLITE_DB_PATH"]).expanduser()
         if not source_path.is_absolute():
@@ -183,12 +194,24 @@ class Settings:
             password=password,
             sslmode=os.getenv("YMATRIX_SSLMODE", "prefer").strip(),
             connect_timeout=connect_timeout,
-            schema=schema,
+            schema=schema_variables["YMATRIX_SCHEMA"],
+            dwd_schema=schema_variables["YMATRIX_DWD_SCHEMA"],
+            dws_schema=schema_variables["YMATRIX_DWS_SCHEMA"],
+            ads_schema=schema_variables["YMATRIX_ADS_SCHEMA"],
         )
 
     @property
     def target_label(self) -> str:
         return f"{self.user}@{self.host}:{self.port}/{self.database}"
+
+    @property
+    def warehouse_schemas(self) -> dict[str, str]:
+        return {
+            "ODS_SCHEMA": self.schema,
+            "DWD_SCHEMA": self.dwd_schema,
+            "DWS_SCHEMA": self.dws_schema,
+            "ADS_SCHEMA": self.ads_schema,
+        }
 
 
 def connect_target(settings: Settings) -> psycopg.Connection:
